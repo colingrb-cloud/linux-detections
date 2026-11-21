@@ -1,0 +1,61 @@
+# lab.rules — auditd policy for the detection lab target (Ubuntu 24.04)
+# Load with: augenrules --load && systemctl restart auditd
+# Philosophy: watch a small set of high-signal files/syscalls, key everything,
+# and keep volume low enough that ausearch output stays readable.
+
+-D
+-b 8192
+-f 1
+
+########################
+# Credential access
+########################
+
+# Password hash reads (offline cracking precursor)
+-w /etc/shadow -p r -k cred_shadow_read
+
+# SSH private key material (lab user + root)
+-w /home/lab/.ssh/id_rsa -p r -k cred_ssh_key_read
+-w /home/lab/.ssh/id_ed25519 -p r -k cred_ssh_key_read
+-w /root/.ssh/ -p r -k cred_ssh_key_read
+
+########################
+# Privilege escalation
+########################
+
+# uid/gid transition syscalls — setuid exploit primitive
+-a always,exit -F arch=b64 -S setuid -S setgid -S setreuid -S setregid -k privesc_setuid_syscall
+
+# sudo config tampering
+-w /etc/sudoers -p wa -k privesc_sudoers_mod
+-w /etc/sudoers.d/ -p wa -k privesc_sudoers_mod
+
+# file capability changes (setcap = silent privesc vector)
+-w /usr/bin/setcap -p x -k privesc_setcap_exec
+-w /usr/sbin/setcap -p x -k privesc_setcap_exec
+
+########################
+# Persistence
+########################
+
+# cron — system and per-user
+-w /etc/crontab -p wa -k persist_cron_mod
+-w /etc/cron.d/ -p wa -k persist_cron_mod
+-w /etc/cron.daily/ -p wa -k persist_cron_mod
+-w /etc/cron.hourly/ -p wa -k persist_cron_mod
+-w /var/spool/cron/ -p wa -k persist_cron_mod
+
+# systemd units
+-w /etc/systemd/system/ -p wa -k persist_systemd_unit
+-w /lib/systemd/system/ -p wa -k persist_systemd_unit
+
+# SSH backdoor keys
+-w /home/lab/.ssh/authorized_keys -p wa -k persist_auth_keys
+
+# shell startup files
+-w /home/lab/.bashrc -p wa -k persist_shell_rc
+-w /home/lab/.profile -p wa -k persist_shell_rc
+-w /home/lab/.bash_profile -p wa -k persist_shell_rc
+
+# Lock the ruleset once stable (requires reboot to change). Uncomment last.
+#-e 2
