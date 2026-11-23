@@ -1,0 +1,28 @@
+title: Read Access to /etc/shadow
+id: 8f3a1c2e-4b6d-4e1a-9c3f-2d7a5b8e6f01
+status: test
+description: |
+    Detects read access to /etc/shadow via an auditd watch. Reading the shadow
+    file is the precursor to offline password cracking and is not something
+    legitimate userland tooling does outside of a few known system processes.
+references:
+    - https://attack.mitre.org/techniques/T1003/008/
+author: Edward Bicknell
+date: 2026-11-23
+tags:
+    - attack.credential_access
+    - attack.t1003.008
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: PATH
+        nametype: NORMAL
+        name: /etc/shadow
+        key: cred_shadow_read
+    condition: selection
+falsepositives:
+    - backup agents reading the file as part of a full-system backup
+    - passwd-adjacent tooling briefly opening the file during password changes
+level: high

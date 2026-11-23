@@ -1,0 +1,28 @@
+title: SSH Private Key Read by Non-SSH Process
+id: 2b7d4e91-6a3c-4f58-b2d1-9e5c7a04d312
+status: test
+description: |
+    Detects read access to SSH private keys (id_rsa / id_ed25519 / root's .ssh
+    directory) via auditd watches. Key theft enables lateral movement without
+    password guessing and is common post-exploitation behaviour after initial
+    access to a user shell.
+references:
+    - https://attack.mitre.org/techniques/T1552/004/
+author: Edward Bicknell
+date: 2026-11-23
+tags:
+    - attack.credential_access
+    - attack.t1552.004
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: PATH
+        nametype: NORMAL
+        key: cred_ssh_key_read
+    condition: selection
+falsepositives:
+    - ssh / ssh-agent themselves when connecting out from the box (exclude by exe if the lab grows an outbound SSH use case)
+    - rsync/scp of the .ssh directory during user migration
+level: high
