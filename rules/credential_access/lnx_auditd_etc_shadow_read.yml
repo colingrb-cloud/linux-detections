@@ -9,6 +9,7 @@ references:
     - https://attack.mitre.org/techniques/T1003/008/
 author: Edward Bicknell
 date: 2026-11-23
+modified: 2026-11-25
 tags:
     - attack.credential_access
     - attack.t1003.008
@@ -21,8 +22,12 @@ detection:
         nametype: NORMAL
         name: /etc/shadow
         key: cred_shadow_read
-    condition: selection
+    filter_backup_tools:
+        exe|endswith:
+            - /rsync
+            - /bacula-fd
+    condition: selection and not filter_backup_tools
 falsepositives:
-    - backup agents reading the file as part of a full-system backup
+    - backup agents reading the file as part of a full-system backup (rsync/bacula fired this within the first day — filtered by exe, may need widening)
     - passwd-adjacent tooling briefly opening the file during password changes
 level: high

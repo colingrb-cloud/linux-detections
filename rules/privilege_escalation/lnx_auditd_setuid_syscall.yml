@@ -1,0 +1,32 @@
+title: UID/GID Transition Syscalls by Unprivileged Process
+id: 91f2b6d4-7c4e-4a93-8d2b-4e6f1a08c955
+status: experimental
+description: |
+    Detects setuid/setgid/setreuid/setregid syscalls. Exploits that gain root
+    almost always call setuid(0) before exec'ing a shell — the syscall itself
+    is the tell, independent of which vulnerability got them there.
+references:
+    - https://attack.mitre.org/techniques/T1548/001/
+author: Edward Bicknell
+date: 2026-11-25
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.001
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: SYSCALL
+        key: privesc_setuid_syscall
+    filter_known_transition:
+        exe:
+            - /usr/bin/sudo
+            - /usr/bin/su
+            - /usr/bin/passwd
+            - /usr/lib/openssh/sshd
+    condition: selection and not filter_known_transition
+falsepositives:
+    - privilege-dropping daemons (nginx, apache) calling setuid to step DOWN to a service user — the filter handles the common ones, tune per host
+    - snapd and flatpak helpers
+level: medium

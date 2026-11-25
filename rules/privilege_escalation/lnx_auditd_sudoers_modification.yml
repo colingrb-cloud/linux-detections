@@ -1,0 +1,28 @@
+title: Sudoers File Modified
+id: 5c1e9a47-3d8b-4f62-a7e4-1b9d3c55f821
+status: test
+description: |
+    Detects write or attribute changes to /etc/sudoers or anything under
+    /etc/sudoers.d/. Adding a sudo rule is one of the most direct privilege
+    escalation and persistence primitives on Linux — a single line turns any
+    compromised account into root.
+references:
+    - https://attack.mitre.org/techniques/T1548/003/
+author: Edward Bicknell
+date: 2026-11-25
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.003
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: PATH
+        nametype: NORMAL
+        key: privesc_sudoers_mod
+    condition: selection
+falsepositives:
+    - legitimate administration via visudo (fires the same watch — correlate with change windows or exclude the visudo exe)
+    - config management (Ansible/Puppet) pushing sudoers changes
+level: critical
