@@ -1,0 +1,27 @@
+title: Cron Configuration Modified
+id: 3a9c5f28-8e1d-4b76-9c5a-6d2f8e14b733
+status: test
+description: |
+    Detects writes to system and per-user cron locations (/etc/crontab,
+    /etc/cron.d/, cron.hourly/daily, /var/spool/cron). Cron is the lowest-effort
+    persistence mechanism on Linux — one line, root context, runs forever.
+references:
+    - https://attack.mitre.org/techniques/T1053/003/
+author: Edward Bicknell
+date: 2026-11-27
+tags:
+    - attack.persistence
+    - attack.t1053.003
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: PATH
+        nametype: NORMAL
+        key: persist_cron_mod
+    condition: selection
+falsepositives:
+    - legitimate crontab edits by admins (crontab -e fires the same watch)
+    - package postinst scripts dropping files into /etc/cron.d/
+level: high
