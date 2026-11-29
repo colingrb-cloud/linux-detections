@@ -1,5 +1,8 @@
 # linux-detections
 
+![sigma-validate](https://github.com/colingrb-cloud/linux-detections/actions/workflows/validate.yml/badge.svg)
+![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
 Linux detection rules (Sigma + auditd) covering privilege escalation, credential access and persistence, mapped to MITRE ATT&CK. Written and validated in an isolated home lab.
 
 ## Lab environment
@@ -11,6 +14,44 @@ Two VMs on a host-only network (no internet route):
 
 Rules are developed against auditd telemetry on the target and triggered manually from the attacker VM. See `docs/lab-setup.md` for the full setup and `tests/validation.md` for how each rule was fired.
 
-## Status
+## Coverage
 
-Early days. Coverage is deliberately narrow and deep rather than broad — every rule here has been triggered by a real attack command in the lab and tuned against at least one false positive.
+| Rule | MITRE | Data source | Status |
+|---|---|---|---|
+| Read access to /etc/shadow | T1003.008 | auditd (`cred_shadow_read`) | test |
+| SSH private key read | T1552.004 | auditd (`cred_ssh_key_read`) | test |
+| Process memory dump via /proc | T1003.007 | process_creation | experimental |
+| Sudoers modification | T1548.003 | auditd (`privesc_sudoers_mod`) | test |
+| UID/GID transition syscalls | T1548.001 | auditd (`privesc_setuid_syscall`) | experimental |
+| setcap abuse | T1548.001 | process_creation | test |
+| Cron modification | T1053.003 | auditd (`persist_cron_mod`) | test |
+| Systemd unit write | T1543.002 | auditd (`persist_systemd_unit`) | test |
+| authorized_keys write | T1098.004 | auditd (`persist_auth_keys`) | test |
+| Shell rc append | T1546.004 | process_creation | experimental |
+
+## Design notes
+
+- **auditd keys as the join.** The watches in `auditd/lab.rules` define the keys; the Sigma rules match on them. Change the watch, change the rule — they're one system, not two.
+- **Layered coverage beats single-source coverage.** `setcap` abuse fires a process rule *and* the setuid syscall watch when you actually use the capability. Shell-rc persistence is covered by a process rule (echo-append) *and* an auditd watch (editor writes). If one source goes quiet, the technique still shows up.
+- **False positives are documented, not hidden.** Every rule lists what legitimately fires it and how the lab deployment handles it. A rule with no FP notes is a rule nobody has run.
+
+## Testing
+
+`tests/validation.md` contains the exact trigger command for every rule and the expected auditd key. CI runs `sigma check` and a backend conversion on every push.
+
+## Roadmap / known gaps
+
+- visudo vs. direct sudoers writes — currently the same signal; want parent-exe context to split admin edits from tampering
+- no coverage yet for kernel module loads (`insmod`/`modprobe`) — next tactic to add
+- systemd timer units as a cron alternative — watch exists, rule not written yet
+- log shipping off the target (syslog to the Kali box) so detection survives `auditctl -D` tampering
+
+## References
+
+- [MITRE ATT&CK — Linux matrix](https://attack.mitre.org/matrices/linux/)
+- [Sigma specification](https://github.com/SigmaHQ/sigma-specification)
+- [GTFOBins](https://gtfobins.github.io/) — capability and SUID abuse primitives used in validation
+
+## License
+
+MIT — see `LICENSE`.

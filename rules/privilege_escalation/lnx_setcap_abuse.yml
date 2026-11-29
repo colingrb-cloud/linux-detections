@@ -1,0 +1,33 @@
+title: File Capabilities Granted via setcap
+id: 47b2d9e6-9a5f-4e38-b6c1-3f8a2d05e467
+status: test
+description: |
+    Detects setcap executions that grant dangerous file capabilities.
+    cap_setuid+ep on an interpreter (python, perl, ruby) is a silent privesc
+    vector — no SUID bit, survives most SUID sweeps, and turns the binary into
+    a root shell dispenser.
+references:
+    - https://attack.mitre.org/techniques/T1548/001/
+    - https://gtfobins.github.io/gtfobins/python/#capabilities
+author: Edward Bicknell
+date: 2026-11-29
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.001
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_img:
+        Image|endswith: /setcap
+    selection_caps:
+        CommandLine|contains:
+            - cap_setuid
+            - cap_sys_admin
+            - cap_dac_override
+            - cap_dac_read_search
+            - cap_sys_ptrace
+    condition: all of selection_*
+falsepositives:
+    - package postinst scripts setting expected caps (e.g. ping getting cap_net_raw — not in the dangerous set, but mii-tool and friends can drift close)
+level: high
