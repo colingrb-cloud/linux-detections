@@ -1,0 +1,39 @@
+title: Shell Startup File Append
+id: 83c6e1a9-7f4b-4d52-b8e6-2a4f9c33e871
+status: experimental
+description: |
+    Detects appends to shell startup files (.bashrc, .bash_profile, .profile)
+    from the command line. One echoed line gives execution on every interactive
+    login — crude, but still everywhere in post-exploitation kits because it
+    works.
+references:
+    - https://attack.mitre.org/techniques/T1546/004/
+author: Edward Bicknell
+date: 2026-11-30
+tags:
+    - attack.persistence
+    - attack.t1546.004
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_file:
+        CommandLine|contains:
+            - .bashrc
+            - .bash_profile
+            - .profile
+    selection_append:
+        CommandLine|contains:
+            - '>>'
+            - 'tee -a'
+    filter_editors:
+        Image|endswith:
+            - /vim
+            - /nano
+            - /vi
+            - /emacs
+    condition: selection_file and selection_append and not filter_editors
+falsepositives:
+    - users editing their own rc files (the editor filter covers the interactive case; scripted dotfile managers like chezmoi will need their own exclusion)
+    - package installers adding PATH lines
+level: medium

@@ -1,0 +1,28 @@
+title: authorized_keys Modified
+id: 1f5a8c37-4d2e-4b69-8f3a-5e9c2b77d104
+status: test
+description: |
+    Detects writes to a user's authorized_keys file. Appending an attacker
+    public key is silent, survives password resets, and is invisible from the
+    network side until the next login — one of the most common persistence
+    moves after shell access.
+references:
+    - https://attack.mitre.org/techniques/T1098/004/
+author: Edward Bicknell
+date: 2026-11-30
+tags:
+    - attack.persistence
+    - attack.t1098.004
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: PATH
+        nametype: NORMAL
+        key: persist_auth_keys
+    condition: selection
+falsepositives:
+    - users legitimately adding their own keys (ssh-copy-id)
+    - config management rotating keys
+level: high
