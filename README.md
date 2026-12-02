@@ -26,6 +26,7 @@ Rules are developed against auditd telemetry on the target and triggered manuall
 | setcap abuse | T1548.001 | process_creation | test |
 | Cron modification | T1053.003 | auditd (`persist_cron_mod`) | test |
 | Systemd unit write | T1543.002 | auditd (`persist_systemd_unit`) | test |
+| Systemd timer unit write | T1053.006 | auditd (`persist_systemd_unit`) | experimental |
 | Kernel module load | T1547.006 | auditd (`persist_kmod_load`) | experimental |
 | authorized_keys write | T1098.004 | auditd (`persist_auth_keys`) | test |
 | Shell rc append | T1546.004 | process_creation | experimental |
@@ -44,8 +45,10 @@ Rules are developed against auditd telemetry on the target and triggered manuall
 
 - visudo vs. direct sudoers writes — currently the same signal; want parent-exe context to split admin edits from tampering
 - kernel module load rule is untested — needs a captured sample event and FP tuning against boot/hotplug loads before it leaves experimental
-- systemd timer units as a cron alternative — watch exists, rule not written yet
+- systemd timer rule is untested — needs a captured sample event; transient timers (`systemd-run --on-calendar`) leave no unit file under the watched paths and are only visible through `proc_exec`
+- the shadow-read backup filter is cron-specific (`auid=0`, no tty) — if the nightly rsync ever moves to a systemd timer the job runs with an unset auid, so the filter needs rethinking rather than just a new value
 - log shipping off the target (syslog to the Kali box) so detection survives `auditctl -D` tampering
+- longer term: CI should match the Sigma rules against the captured events in `tests/sample-events/`, not just syntax-check them — the cron, sudoers and systemd unit rules all passed `sigma check` while requiring `nametype: NORMAL` against sample events that say `CREATE`
 
 ## References
 

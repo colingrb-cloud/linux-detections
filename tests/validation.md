@@ -76,6 +76,25 @@ EOF
 ```
 Name chosen to blend into `systemctl list-units` — the watch doesn't care what it's called.
 
+### lnx_auditd_systemd_timer_write — T1053.006
+```bash
+sudo tee /etc/systemd/system/systemd-index.timer <<'EOF'
+[Timer]
+OnCalendar=*:0/5
+Unit=systemd-index.service
+[Install]
+WantedBy=timers.target
+EOF
+sudo systemctl enable systemd-index.timer   # symlink in timers.target.wants/ fires again
+
+# as the lab user, no sudo — the per-user path:
+tee ~/.config/systemd/user/index.timer <<'EOF'
+[Timer]
+OnCalendar=*:0/5
+EOF
+```
+Expected: `type=PATH ... name=".../systemd-index.timer" ... nametype=CREATE` with `key="persist_systemd_unit"`. The general unit-write rule fires on the same events. Not yet run in the lab — no sample event captured.
+
 ### lnx_auditd_kernel_module_load — T1547.006
 ```bash
 sudo modprobe dummy   # in-tree dummy network driver, harmless stand-in for a rootkit .ko

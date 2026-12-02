@@ -1,0 +1,36 @@
+title: Systemd Timer Unit Created or Modified
+id: 70a50f01-f8f3-4913-bb22-50e059ae561a
+status: experimental
+description: |
+    Detects writes to systemd timer units (.timer files, their drop-in
+    directories, and the timers.target.wants symlink that systemctl enable
+    creates). A timer is cron without the crontab — scheduled execution that
+    survives reboots and never touches the cron paths. Covers system units and
+    the lab user's own unit directory, which needs no root.
+references:
+    - https://attack.mitre.org/techniques/T1053/006/
+author: Edward Bicknell
+date: 2026-12-02
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.006
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: PATH
+        # CREATE = new file dropped in, NORMAL = existing file opened for write
+        nametype:
+            - NORMAL
+            - CREATE
+        key: persist_systemd_unit
+    selection_timer:
+        - name|endswith: .timer
+        - name|contains: .timer.d/
+    condition: selection and selection_timer
+falsepositives:
+    - package installs and updates shipping their own timers (apt/dpkg writing under /lib/systemd/system/)
+    - admins enabling or editing legitimate timers (systemctl enable, systemctl edit)
+level: high

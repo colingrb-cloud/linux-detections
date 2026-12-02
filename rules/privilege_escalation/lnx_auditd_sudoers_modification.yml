@@ -20,7 +20,10 @@ logsource:
 detection:
     selection:
         type: PATH
-        nametype: NORMAL
+        # CREATE = new file dropped in, NORMAL = existing file opened for write
+        nametype:
+            - NORMAL
+            - CREATE
         key: privesc_sudoers_mod
     condition: selection
 falsepositives:

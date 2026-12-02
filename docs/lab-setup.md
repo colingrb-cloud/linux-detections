@@ -21,6 +21,7 @@ Everything in this repo is built and tested against this environment. It is inte
 ```bash
 sudo apt install auditd audispd-plugins
 sudo cp lab.rules /etc/audit/rules.d/lab.rules
+sudo -u lab mkdir -p /home/lab/.config/systemd/user   # watched path must exist before the rules load
 sudo augenrules --load
 sudo systemctl restart auditd
 ```

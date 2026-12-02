@@ -9,6 +9,7 @@ references:
     - https://attack.mitre.org/techniques/T1053/003/
 author: Edward Bicknell
 date: 2026-11-27
+modified: 2026-12-02
 tags:
     - attack.persistence
     - attack.t1053.003
@@ -18,7 +19,10 @@ logsource:
 detection:
     selection:
         type: PATH
-        nametype: NORMAL
+        # CREATE = new file dropped in, NORMAL = existing file opened for write
+        nametype:
+            - NORMAL
+            - CREATE
         key: persist_cron_mod
     condition: selection
 falsepositives:

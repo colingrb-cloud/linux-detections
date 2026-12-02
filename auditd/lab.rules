@@ -49,6 +49,13 @@
 -w /etc/systemd/system/ -p wa -k persist_systemd_unit
 -w /lib/systemd/system/ -p wa -k persist_systemd_unit
 
+# per-user units and timers — persistence with no root needed.
+# NOTE: this directory must exist when the rules are loaded. auditctl rejects
+# a watch on a missing path and stops loading there, so the rules below this
+# line would not load either. Create it first (see docs/lab-setup.md):
+#   sudo -u lab mkdir -p /home/lab/.config/systemd/user
+-w /home/lab/.config/systemd/user/ -p wa -k persist_systemd_unit
+
 # SSH backdoor keys
 -w /home/lab/.ssh/authorized_keys -p wa -k persist_auth_keys
 
