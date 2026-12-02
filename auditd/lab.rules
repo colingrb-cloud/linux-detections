@@ -52,6 +52,11 @@
 # SSH backdoor keys
 -w /home/lab/.ssh/authorized_keys -p wa -k persist_auth_keys
 
+# kernel module loads (LKM rootkit / persistence). Keyed on the syscalls, not
+# the insmod/modprobe binaries: a loader that never execs kmod still has to
+# call one of these. insmod/modprobe command lines come from proc_exec below.
+-a always,exit -F arch=b64 -S init_module -S finit_module -k persist_kmod_load
+
 # shell startup files
 -w /home/lab/.bashrc -p wa -k persist_shell_rc
 -w /home/lab/.profile -p wa -k persist_shell_rc

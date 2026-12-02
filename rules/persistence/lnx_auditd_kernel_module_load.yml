@@ -1,0 +1,35 @@
+title: Kernel Module Load via init_module or finit_module Syscall
+id: 4fc95291-a783-4579-a33a-c2d886d24b20
+status: experimental
+description: |
+    Detects kernel module loads through the init_module / finit_module
+    syscalls. A loaded module is code running in ring 0 — the standard way to
+    install an LKM rootkit, and persistent once it is added to modules-load.d.
+    Matching the syscall instead of the insmod/modprobe binary means a custom
+    loader that never executes kmod is still caught.
+references:
+    - https://attack.mitre.org/techniques/T1547/006/
+author: Edward Bicknell
+date: 2026-12-02
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1547.006
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: SYSCALL
+        key: persist_kmod_load
+    # Device hotplug and boot-time loads call finit_module from these two
+    # binaries directly, without going through modprobe.
+    filter_system_loaders:
+        exe:
+            - /usr/lib/systemd/systemd-udevd
+            - /usr/lib/systemd/systemd-modules-load
+    condition: selection and not filter_system_loaders
+falsepositives:
+    - kernel-requested autoloads (first mount of a filesystem type, first use of a netfilter module) — the kernel runs modprobe itself, so exe is /usr/bin/kmod with an unset auid
+    - admin work that loads modules — VirtualBox guest additions rebuilds, DKMS after a kernel update, manual modprobe
+level: medium

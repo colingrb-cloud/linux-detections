@@ -26,6 +26,7 @@ Rules are developed against auditd telemetry on the target and triggered manuall
 | setcap abuse | T1548.001 | process_creation | test |
 | Cron modification | T1053.003 | auditd (`persist_cron_mod`) | test |
 | Systemd unit write | T1543.002 | auditd (`persist_systemd_unit`) | test |
+| Kernel module load | T1547.006 | auditd (`persist_kmod_load`) | experimental |
 | authorized_keys write | T1098.004 | auditd (`persist_auth_keys`) | test |
 | Shell rc append | T1546.004 | process_creation | experimental |
 
@@ -42,7 +43,7 @@ Rules are developed against auditd telemetry on the target and triggered manuall
 ## Roadmap / known gaps
 
 - visudo vs. direct sudoers writes — currently the same signal; want parent-exe context to split admin edits from tampering
-- no coverage yet for kernel module loads (`insmod`/`modprobe`) — next tactic to add
+- kernel module load rule is untested — needs a captured sample event and FP tuning against boot/hotplug loads before it leaves experimental
 - systemd timer units as a cron alternative — watch exists, rule not written yet
 - log shipping off the target (syslog to the Kali box) so detection survives `auditctl -D` tampering
 

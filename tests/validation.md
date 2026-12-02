@@ -76,6 +76,13 @@ EOF
 ```
 Name chosen to blend into `systemctl list-units` — the watch doesn't care what it's called.
 
+### lnx_auditd_kernel_module_load — T1547.006
+```bash
+sudo modprobe dummy   # in-tree dummy network driver, harmless stand-in for a rootkit .ko
+sudo rmmod dummy      # clean up — unload is not watched
+```
+Expected: `type=SYSCALL ... syscall=313 ... comm="modprobe" exe="/usr/bin/kmod" key="persist_kmod_load"` (313 = finit_module), with a `type=KERN_MODULE name="dummy"` record in the same event. Not yet run in the lab — no sample event captured.
+
 ### lnx_auditd_authorized_keys_write — T1098.004
 ```bash
 echo 'ssh-ed25519 AAAA... attacker@kali' >> ~/.ssh/authorized_keys
