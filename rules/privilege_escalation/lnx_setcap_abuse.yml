@@ -11,8 +11,9 @@ references:
     - https://gtfobins.github.io/gtfobins/python/#capabilities
 author: Edward Bicknell
 date: 2026-11-29
+modified: 2026-12-02
 tags:
-    - attack.privilege_escalation
+    - attack.privilege-escalation
     - attack.t1548.001
 logsource:
     category: process_creation

@@ -9,8 +9,9 @@ references:
     - https://attack.mitre.org/techniques/T1548/001/
 author: Edward Bicknell
 date: 2026-11-25
+modified: 2026-12-02
 tags:
-    - attack.privilege_escalation
+    - attack.privilege-escalation
     - attack.t1548.001
 logsource:
     product: linux

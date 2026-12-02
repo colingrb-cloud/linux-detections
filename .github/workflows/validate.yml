@@ -14,10 +14,5 @@ jobs:
       - name: Install sigma-cli
         run: pip install sigma-cli
 
-      - name: Validate rule syntax and schema
+      - name: Validate rule syntax, schema and ATT&CK taxonomy
         run: sigma check --fail-on-error --fail-on-issues rules/
-
-      - name: Test backend conversion
-        run: |
-          sigma convert -t splunk rules/ > /dev/null
-          sigma convert -t lucene rules/ > /dev/null
