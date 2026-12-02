@@ -37,7 +37,7 @@ Rules are developed against auditd telemetry on the target and triggered manuall
 
 ## Testing
 
-`tests/validation.md` contains the exact trigger command for every rule and the expected auditd key. CI runs `sigma check` and a backend conversion on every push.
+`tests/validation.md` contains the exact trigger command for every rule and the expected auditd key. CI runs `sigma check` (syntax, schema and ATT&CK taxonomy) on every push.
 
 ## Roadmap / known gaps
 
