@@ -3,7 +3,7 @@
 ![sigma-validate](https://github.com/colingrb-cloud/linux-detections/actions/workflows/validate.yml/badge.svg)
 ![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
-Linux detection rules (Sigma + auditd) covering privilege escalation, credential access and persistence, mapped to MITRE ATT&CK. Written and validated in an isolated home lab.
+Linux detection engineering and vulnerability telemetry research. I study how known Linux privilege escalation, credential access and persistence techniques — including publicly disclosed CVEs — manifest in `auditd` and syscall telemetry, then write high-fidelity Sigma and auditd rules to detect them. All work happens in an isolated home lab.
 
 ## Lab environment
 
