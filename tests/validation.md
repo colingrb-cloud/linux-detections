@@ -13,6 +13,13 @@ sudo grep root /etc/shadow # also fires
 ```
 Expected: `type=PATH ... name="/etc/shadow" ... key="cred_shadow_read"`
 
+Backup filter checks (added with the 2026-12-02 filter change, not yet run in the lab):
+```bash
+sudo rsync /etc/shadow /tmp/s                              # must fire: auid is the lab user's, not 0
+sudo cp /usr/bin/rsync /tmp/rsync && sudo /tmp/rsync /etc/shadow /tmp/s   # must fire: exe is not /usr/bin/rsync
+```
+The nightly root cron rsync (`exe="/usr/bin/rsync" auid=0 tty=(none)`) is the only read that should stay quiet.
+
 ### lnx_auditd_ssh_private_key_read — T1552.004
 ```bash
 cat ~/.ssh/id_rsa

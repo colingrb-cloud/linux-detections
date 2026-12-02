@@ -22,11 +22,16 @@ detection:
         nametype: NORMAL
         name: /etc/shadow
         key: cred_shadow_read
-    filter_backup_tools:
-        exe|endswith:
-            - /rsync
-    condition: selection and not filter_backup_tools
+    # Nightly /etc backup: the system rsync started by root's cron. auditd only
+    # records the parent's pid, so the job is pinned by exact exe path plus the
+    # cron login context (auid 0, no tty) instead of by parent process. rsync
+    # run from a sudo or SSH session keeps that session's auid and still fires.
+    filter_nightly_backup:
+        exe: /usr/bin/rsync
+        auid: 0
+        tty: '(none)'
+    condition: selection and not filter_nightly_backup
 falsepositives:
-    - local backup scripts — my nightly rsync of /etc to the lab share fired this on day one, filtered by exe
+    - local backup scripts — my nightly rsync of /etc to the lab share fired this on day one; filtered by exe path + root cron context (auid 0, no tty), so a backup moved to a systemd timer or another user will fire again
     - unattended-upgrades and passwd-adjacent tooling briefly opening the file during package/password changes
 level: high
