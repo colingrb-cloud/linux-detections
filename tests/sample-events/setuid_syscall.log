@@ -1,0 +1,4 @@
+# trigger: shell spawned after sudo vim privesc calls setuid(0) — rule: lnx_auditd_setuid_syscall.yml
+# note: exe=/usr/bin/dash here is the spawned shell, not one of the filtered admin tools (sudo/su/passwd/sshd)
+type=SYSCALL msg=audit(1795750947.205:534): arch=c000003e syscall=105 success=yes exit=0 a0=0 a1=ffffffff a2=ffffffff a3=0 items=0 ppid=3128 pid=3131 auid=1000 uid=1000 gid=1000 euid=0 suid=1000 fsuid=0 egid=1000 sgid=1000 fsgid=1000 tty=pts0 ses=6 comm="sh" exe="/usr/bin/dash" subj=unconfined key="privesc_setuid_syscall"
+type=PROCTITLE msg=audit(1795750947.205:534): proctitle=7368

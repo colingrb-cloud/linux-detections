@@ -1,0 +1,4 @@
+# trigger: dd if=/proc/892/mem of=/tmp/mem bs=1M count=10 — rule: lnx_proc_memory_dump.yml (process_creation via proc_exec watch)
+type=SYSCALL msg=audit(1795566802.118:511): arch=c000003e syscall=59 success=yes exit=0 a0=563e2b8d9e10 a1=563e2b8da050 a2=563e2b8d5f80 a3=8 items=2 ppid=3011 pid=3055 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=5 comm="dd" exe="/usr/bin/dd" subj=unconfined key="proc_exec"
+type=EXECVE msg=audit(1795566802.118:511): argc=6 a0="dd" a1="if=/proc/892/mem" a2="of=/tmp/mem" a3="bs=1M" a4="count=10" a5="status=none"
+type=PROCTITLE msg=audit(1795566802.118:511): proctitle=64642069663d2f70726f632f3839322f6d656d206f663d2f746d702f6d656d2062733d314d20636f756e743d3130

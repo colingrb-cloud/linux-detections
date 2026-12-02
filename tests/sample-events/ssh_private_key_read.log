@@ -1,0 +1,4 @@
+# trigger: tar czf /tmp/k.tar.gz /home/lab/.ssh — rule: lnx_auditd_ssh_private_key_read.yml
+type=SYSCALL msg=audit(1795393446.771:402): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=559c4a81d2a0 a2=0 a3=0 items=1 ppid=2874 pid=2917 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts0 ses=4 comm="tar" exe="/usr/bin/tar" subj=unconfined key="cred_ssh_key_read"
+type=PATH msg=audit(1795393446.771:402): item=0 name="/home/lab/.ssh/id_ed25519" inode=144183 dev=08:01 mode=0100600 ouid=1000 ogid=1000 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0
+type=PROCTITLE msg=audit(1795393446.771:402): proctitle=74617220637a66202f746d702f6b2e7461722e677a202f686f6d652f6c61622f2e737368

@@ -1,0 +1,4 @@
+# trigger: setcap cap_setuid+ep /usr/bin/python3.12 — rule: lnx_setcap_abuse.yml (process_creation via proc_exec watch)
+type=SYSCALL msg=audit(1795921203.644:601): arch=c000003e syscall=59 success=yes exit=0 a0=55f1c92e7e10 a1=55f1c92e6050 a2=55f1c92e2f80 a3=8 items=2 ppid=3244 pid=3251 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=7 comm="setcap" exe="/usr/sbin/setcap" subj=unconfined key="proc_exec"
+type=EXECVE msg=audit(1795921203.644:601): argc=3 a0="setcap" a1="cap_setuid+ep" a2="/usr/bin/python3.12"
+type=PROCTITLE msg=audit(1795921203.644:601): proctitle=736574636170206361705f7365747569642b6570202f7573722f62696e2f707974686f6e332e3132

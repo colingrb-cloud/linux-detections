@@ -1,0 +1,4 @@
+# trigger: echo 'ssh-ed25519 AAAA... attacker@kali' >> ~/.ssh/authorized_keys — rule: lnx_auditd_authorized_keys_write.yml
+type=SYSCALL msg=audit(1796086811.476:688): arch=c000003e syscall=257 success=yes exit=4 a0=ffffff9c a1=7f3b9c20d8a0 a2=441 a3=1a4 items=1 ppid=3310 pid=3317 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=8 comm="bash" exe="/usr/bin/bash" subj=unconfined key="persist_auth_keys"
+type=PATH msg=audit(1796086811.476:688): item=0 name="/home/lab/.ssh/authorized_keys" inode=144196 dev=08:01 mode=0100600 ouid=1000 ogid=1000 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0
+type=PROCTITLE msg=audit(1796086811.476:688): proctitle=62617368

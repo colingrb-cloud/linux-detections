@@ -1,0 +1,4 @@
+# trigger: cat /etc/shadow (as root on target) — rule: lnx_auditd_etc_shadow_read.yml
+type=SYSCALL msg=audit(1795393201.412:387): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffe9b31d2c0 a2=80000 a3=0 items=1 ppid=2874 pid=2901 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=4 comm="cat" exe="/usr/bin/cat" subj=unconfined key="cred_shadow_read"
+type=PATH msg=audit(1795393201.412:387): item=0 name="/etc/shadow" inode=131227 dev=08:01 mode=0100640 ouid=0 ogid=42 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0
+type=PROCTITLE msg=audit(1795393201.412:387): proctitle=636174202f6574632f736861646f77

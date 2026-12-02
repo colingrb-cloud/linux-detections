@@ -2,6 +2,8 @@
 
 Every rule ships with the attack command that fires it. Run from the Kali box against the target (or directly on the target as the `lab` user where noted), then confirm with `ausearch -k <key> -i` for auditd rules, or check process telemetry for process_creation rules.
 
+Captured audit excerpts from the lab for each rule live in `tests/sample-events/` — one file per rule, with the trigger command in the header comment.
+
 ## Credential access
 
 ### lnx_auditd_etc_shadow_read — T1003.008
