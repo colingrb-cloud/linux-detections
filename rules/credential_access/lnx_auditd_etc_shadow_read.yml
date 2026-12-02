@@ -25,9 +25,8 @@ detection:
     filter_backup_tools:
         exe|endswith:
             - /rsync
-            - /bacula-fd
     condition: selection and not filter_backup_tools
 falsepositives:
-    - backup agents reading the file as part of a full-system backup (rsync/bacula fired this within the first day — filtered by exe, may need widening)
-    - passwd-adjacent tooling briefly opening the file during password changes
+    - local backup scripts — my nightly rsync of /etc to the lab share fired this on day one, filtered by exe
+    - unattended-upgrades and passwd-adjacent tooling briefly opening the file during package/password changes
 level: high

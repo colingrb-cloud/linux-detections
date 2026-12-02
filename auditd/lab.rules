@@ -57,5 +57,11 @@
 -w /home/lab/.profile -p wa -k persist_shell_rc
 -w /home/lab/.bash_profile -p wa -k persist_shell_rc
 
+########################
+# Process telemetry (feeds the process_creation rules via Auditbeat)
+########################
+
+-a always,exit -F arch=b64 -S execve -k proc_exec
+
 # Lock the ruleset once stable (requires reboot to change). Uncomment last.
 #-e 2

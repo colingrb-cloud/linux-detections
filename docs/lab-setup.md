@@ -33,11 +33,17 @@ Notes:
 
 ## Attacker notes (Kali)
 
-Most triggers are one-liners (`tests/validation.md` has the exact commands). A few techniques need packages that aren't in the default Kali install — install them before detaching the NAT adapter:
+Most triggers are one-liners (`tests/validation.md` has the exact commands). `gcore` ships with `gdb`, so the only extra package needed is:
 
 ```bash
-sudo apt install gdb gcore2 2>/dev/null || sudo apt install gdb
+sudo apt install gdb
 ```
+
+## Log pipeline
+
+Raw auditd writes multi-record events (a `SYSCALL` line, then `CWD`, `PATH`, `PROCTITLE` lines sharing one event id). The Sigma rules match on fields that span those records (`key`, `exe`, `name`), so the target runs **Auditbeat** on top of auditd: it coalesces each audit event into a single document carrying all of those fields, and its process dataset covers the `process_creation` rules (backed by the `proc_exec` execve watch at the bottom of `lab.rules`). Everything stays on the host — Auditbeat writes to local files, nothing ships off the box.
+
+For quick manual checks, `ausearch -k <key> -i` shows the same coalesced view on-box.
 
 ## Why this shape
 
