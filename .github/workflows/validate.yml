@@ -16,3 +16,6 @@ jobs:
 
       - name: Validate rule syntax, schema and ATT&CK taxonomy
         run: sigma check --fail-on-error --fail-on-issues rules/
+
+      - name: Replay sample events against the rules that should match them
+        run: python tests/replay_samples.py

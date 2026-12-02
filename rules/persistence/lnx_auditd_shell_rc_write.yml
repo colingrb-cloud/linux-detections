@@ -1,0 +1,32 @@
+title: Shell Startup File Written
+id: 5580b1be-436e-4c1a-9d9a-4527c19a9527
+status: experimental
+description: |
+    Detects writes to the lab user's shell startup files (.bashrc, .profile,
+    .bash_profile) via auditd watches. Covers what the process_creation rule
+    lnx_shell_rc_append cannot see: an echo typed at a prompt is a shell
+    builtin and creates no process, and an editor never puts the payload on a
+    command line. The file write itself is the same either way.
+references:
+    - https://attack.mitre.org/techniques/T1546/004/
+author: Edward Bicknell
+date: 2026-12-02
+tags:
+    - attack.persistence
+    - attack.t1546.004
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: PATH
+        # CREATE = file dropped in or replaced by rename, NORMAL = existing file opened for write
+        nametype:
+            - NORMAL
+            - CREATE
+        key: persist_shell_rc
+    condition: selection
+falsepositives:
+    - the user editing their own rc files — no editor filter here on purpose, an editor is exactly what the process rule misses
+    - installers appending PATH or init lines (nvm, conda, rustup)
+level: medium

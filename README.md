@@ -30,16 +30,22 @@ Rules are developed against auditd telemetry on the target and triggered manuall
 | Kernel module load | T1547.006 | auditd (`persist_kmod_load`) | experimental |
 | authorized_keys write | T1098.004 | auditd (`persist_auth_keys`) | test |
 | Shell rc append | T1546.004 | process_creation | experimental |
+| Shell rc file write | T1546.004 | auditd (`persist_shell_rc`) | experimental |
 
 ## Design notes
 
 - **auditd keys as the join.** The watches in `auditd/lab.rules` define the keys; the Sigma rules match on them. Change the watch, change the rule — they're one system, not two.
-- **Layered coverage beats single-source coverage.** `setcap` abuse fires a process rule *and* the setuid syscall watch when you actually use the capability. Shell-rc persistence is covered by a process rule (echo-append) *and* an auditd watch (editor writes). If one source goes quiet, the technique still shows up.
+- **Layered coverage beats single-source coverage.** `setcap` abuse fires a process rule *and* the setuid syscall watch when you actually use the capability. Shell-rc persistence is covered by a process rule (appends delivered as a command line) *and* an auditd file-watch rule (builtin echo and editor writes). If one source goes quiet, the technique still shows up.
 - **False positives are documented, not hidden.** Every rule lists what legitimately fires it and how the lab deployment handles it. A rule with no FP notes is a rule nobody has run.
 
 ## Testing
 
-`tests/validation.md` contains the exact trigger command for every rule and the expected auditd key. CI runs `sigma check` (syntax, schema and ATT&CK taxonomy) on every push.
+`tests/validation.md` contains the exact trigger command for every rule and the expected auditd key. CI runs two checks on every push:
+
+- `sigma check` — syntax, schema and ATT&CK taxonomy.
+- `python tests/replay_samples.py` — replays each event in `tests/sample-events/` against the rule named in its header comment and fails if the rule does not match. A rule with no sample event only passes while its status is `experimental`.
+
+The replay rebuilds the coalesced view of an audit event from the raw records (see the docstring in the script), so it tests rule logic against raw auditd field names, not the live Auditbeat output.
 
 ## Roadmap / known gaps
 
@@ -48,7 +54,7 @@ Rules are developed against auditd telemetry on the target and triggered manuall
 - systemd timer rule is untested — needs a captured sample event; transient timers (`systemd-run --on-calendar`) leave no unit file under the watched paths and are only visible through `proc_exec`
 - the shadow-read backup filter is cron-specific (`auid=0`, no tty) — if the nightly rsync ever moves to a systemd timer the job runs with an unset auid, so the filter needs rethinking rather than just a new value
 - log shipping off the target (syslog to the Kali box) so detection survives `auditctl -D` tampering
-- longer term: CI should match the Sigma rules against the captured events in `tests/sample-events/`, not just syntax-check them — the cron, sudoers and systemd unit rules all passed `sigma check` while requiring `nametype: NORMAL` against sample events that say `CREATE`
+- `lnx_shell_rc_append` (process_creation) has no sample event — an interactive `echo ... >> ~/.bashrc` is a shell builtin that creates no process, so the rule needs a captured execve where the append arrives as a command line (`bash -c` or `ssh host '...'`). Until then only the file-watch rule is proven for this technique
 
 ## References
 

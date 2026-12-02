@@ -25,6 +25,11 @@
 
 # uid/gid transition syscalls — setuid exploit primitive
 -a always,exit -F arch=b64 -S setuid -S setgid -S setreuid -S setregid -k privesc_setuid_syscall
+# 32-bit twin. Every syscall rule in this file has one: the kernel's 32-bit
+# entry point uses a separate syscall table, and a 64-bit process can reach it
+# with `int 0x80` — no 32-bit libraries needed — so a b64-only rule is a bypass.
+# i386 has two names per call: the legacy 16-bit-uid one and the *32 one glibc uses.
+-a always,exit -F arch=b32 -S setuid -S setuid32 -S setgid -S setgid32 -S setreuid -S setreuid32 -S setregid -S setregid32 -k privesc_setuid_syscall
 
 # sudo config tampering
 -w /etc/sudoers -p wa -k privesc_sudoers_mod
@@ -63,6 +68,7 @@
 # the insmod/modprobe binaries: a loader that never execs kmod still has to
 # call one of these. insmod/modprobe command lines come from proc_exec below.
 -a always,exit -F arch=b64 -S init_module -S finit_module -k persist_kmod_load
+-a always,exit -F arch=b32 -S init_module -S finit_module -k persist_kmod_load
 
 # shell startup files
 -w /home/lab/.bashrc -p wa -k persist_shell_rc
@@ -74,6 +80,7 @@
 ########################
 
 -a always,exit -F arch=b64 -S execve -k proc_exec
+-a always,exit -F arch=b32 -S execve -k proc_exec
 
 # Lock the ruleset once stable (requires reboot to change). Uncomment last.
 #-e 2

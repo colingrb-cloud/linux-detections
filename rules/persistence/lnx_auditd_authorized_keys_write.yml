@@ -10,6 +10,7 @@ references:
     - https://attack.mitre.org/techniques/T1098/004/
 author: Edward Bicknell
 date: 2026-11-30
+modified: 2026-12-02
 tags:
     - attack.persistence
     - attack.t1098.004
@@ -19,7 +20,10 @@ logsource:
 detection:
     selection:
         type: PATH
-        nametype: NORMAL
+        # CREATE = file did not exist yet (a user with no keys), NORMAL = existing file opened for write
+        nametype:
+            - NORMAL
+            - CREATE
         key: persist_auth_keys
     condition: selection
 falsepositives:
