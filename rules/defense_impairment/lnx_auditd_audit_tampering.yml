@@ -1,0 +1,42 @@
+title: Audit Rules Removed, Auditing Disabled or Audit Config Modified
+id: 7961a717-edb2-4fe0-81a5-15d04299087d
+status: experimental
+description: |
+    Detects tampering with the Linux audit system: audit rules deleted from the
+    running kernel (auditctl -D / -d), auditing switched off (auditctl -e 0),
+    or the on-disk configuration under /etc/audit/ written or deleted. Every
+    other rule in this repo depends on auditd, so blinding it is the obvious
+    first move for an attacker who has read the policy. The first two signals
+    are CONFIG_CHANGE records the kernel emits on its own; the third comes from
+    the impair_audit_tamper watch.
+references:
+    - https://attack.mitre.org/techniques/T1685/004/
+author: Edward Bicknell
+date: 2026-12-02
+tags:
+    - attack.defense-impairment
+    - attack.t1685.004
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection_rule_removed:
+        type: CONFIG_CHANGE
+        op: remove_rule
+    selection_audit_disabled:
+        type: CONFIG_CHANGE
+        op: set
+        audit_enabled: 0
+    selection_config_write:
+        type: PATH
+        # DELETE counts here: removing a rule file is tampering too
+        nametype:
+            - NORMAL
+            - CREATE
+            - DELETE
+        key: impair_audit_tamper
+    condition: 1 of selection_*
+falsepositives:
+    - my own policy reloads — lab.rules starts with -D, so every `augenrules --load` removes each loaded rule first and rewrites /etc/audit/audit.rules
+    - package upgrades of auditd touching /etc/audit/
+level: high

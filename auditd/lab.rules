@@ -76,6 +76,15 @@
 -w /home/lab/.bash_profile -p wa -k persist_shell_rc
 
 ########################
+# Defense impairment
+########################
+
+# audit configuration on disk — rule files, auditd.conf, plugins. The live
+# side needs no rule: the kernel itself logs rule deletions (auditctl -D / -d)
+# and `auditctl -e 0` as CONFIG_CHANGE records.
+-w /etc/audit/ -p wa -k impair_audit_tamper
+
+########################
 # Process telemetry (feeds the process_creation rules via Auditbeat)
 ########################
 

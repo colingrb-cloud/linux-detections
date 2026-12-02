@@ -2,7 +2,9 @@
 
 Every rule ships with the attack command that fires it. Run from the Kali box against the target (or directly on the target as the `lab` user where noted), then confirm with `ausearch -k <key> -i` for auditd rules, or check process telemetry for process_creation rules.
 
-Captured audit excerpts from the lab for each rule live in `tests/sample-events/` — one file per rule, with the trigger command in the header comment. CI replays each file against the rule its header names (`python tests/replay_samples.py`), so the `rule: <file>.yml` part of the header is required.
+Captured audit excerpts from the lab for each rule live in `tests/sample-events/` — one file per rule, with the trigger command in the header comment. CI replays each file against the rule its header names (`python tests/replay_samples.py`), so the `rule: <file>.yml` part of the header is required. Add an `# expect: no-match` line to a captured event that a filter is supposed to drop (the real nightly rsync, for example) and CI will fail if the rule ever fires on it.
+
+`tests/synthetic-events/` holds hand-edited variants of those captures that pin filter logic until real ones exist. Each header states what was changed. Replace a synthetic case with a captured one when the lab produces it.
 
 ## Credential access
 
@@ -19,6 +21,8 @@ sudo rsync /etc/shadow /tmp/s                              # must fire: auid is 
 sudo cp /usr/bin/rsync /tmp/rsync && sudo /tmp/rsync /etc/shadow /tmp/s   # must fire: exe is not /usr/bin/rsync
 ```
 The nightly root cron rsync (`exe="/usr/bin/rsync" auid=0 tty=(none)`) is the only read that should stay quiet.
+
+CI already checks the logic of all three cases with synthetic events (`tests/synthetic-events/etc_shadow_read.*.log`). What it cannot check is whether the real backup event carries those field values — capture tonight's rsync event, add `# expect: no-match`, and drop it in `tests/sample-events/` to close that.
 
 ### lnx_auditd_ssh_private_key_read — T1552.004
 ```bash
@@ -58,6 +62,21 @@ sudo setcap cap_setuid+ep /usr/bin/python3.12
 python3 -c 'import os; os.setuid(0); os.system("/bin/sh")'
 ```
 First line fires the rule. (Second line also trips the setuid syscall watch — nice example of layered coverage.)
+
+## Defense impairment
+
+### lnx_auditd_audit_tampering — T1685.004
+These blind the target while they run. Take a snapshot first, run them in this order (the config write has to come before the rules are dropped, or its watch is gone), and reload the policy afterwards.
+```bash
+echo '-a never,task' | sudo tee /etc/audit/rules.d/zz-blind.rules   # config write
+sudo auditctl -e 0                                                   # auditing off
+sudo auditctl -e 1                                                   # back on, so the next step is logged
+sudo auditctl -D                                                     # drop every loaded rule
+
+# restore
+sudo rm /etc/audit/rules.d/zz-blind.rules && sudo augenrules --load
+```
+Expected, in order: `type=PATH ... name="/etc/audit/rules.d/zz-blind.rules" ... key="impair_audit_tamper"`, then `type=CONFIG_CHANGE ... op=set audit_enabled=0 old=1`, then one `type=CONFIG_CHANGE ... op=remove_rule` per loaded rule. The restore fires the rule again (delete, rewrite of audit.rules, and the `-D` at the top of `lab.rules`) — that is the documented FP. Not yet run in the lab — no sample event captured.
 
 ## Persistence
 

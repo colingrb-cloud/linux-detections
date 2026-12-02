@@ -31,6 +31,7 @@ Rules are developed against auditd telemetry on the target and triggered manuall
 | authorized_keys write | T1098.004 | auditd (`persist_auth_keys`) | test |
 | Shell rc append | T1546.004 | process_creation | experimental |
 | Shell rc file write | T1546.004 | auditd (`persist_shell_rc`) | experimental |
+| Audit rules removed / auditing disabled / audit config modified | T1685.004 | auditd (`CONFIG_CHANGE` records + `impair_audit_tamper`) | experimental |
 
 ## Design notes
 
@@ -43,7 +44,12 @@ Rules are developed against auditd telemetry on the target and triggered manuall
 `tests/validation.md` contains the exact trigger command for every rule and the expected auditd key. CI runs two checks on every push:
 
 - `sigma check` — syntax, schema and ATT&CK taxonomy.
-- `python tests/replay_samples.py` — replays each event in `tests/sample-events/` against the rule named in its header comment and fails if the rule does not match. A rule with no sample event only passes while its status is `experimental`.
+- `python tests/replay_samples.py` — replays event files against the rule named in each file's header comment. By default the rule must match; a file with an `# expect: no-match` header is a must-not-fire case and fails the build if the rule fires on it.
+
+Two kinds of event file are replayed:
+
+- `tests/sample-events/` — events captured in the lab. A rule with no captured sample it matches only passes while its status is `experimental`.
+- `tests/synthetic-events/` — hand-edited variants of captured events that pin filter logic: the nightly backup stays quiet, rsync from a sudo session still fires, and so on. Each header says exactly what was changed. They test what I believe an event looks like, not what the lab produces, and they never count as a rule's sample.
 
 The replay rebuilds the coalesced view of an audit event from the raw records (see the docstring in the script), so it tests rule logic against raw auditd field names, not the live Auditbeat output.
 
@@ -53,7 +59,8 @@ The replay rebuilds the coalesced view of an audit event from the raw records (s
 - kernel module load rule is untested — needs a captured sample event and FP tuning against boot/hotplug loads before it leaves experimental
 - systemd timer rule is untested — needs a captured sample event; transient timers (`systemd-run --on-calendar`) leave no unit file under the watched paths and are only visible through `proc_exec`
 - the shadow-read backup filter is cron-specific (`auid=0`, no tty) — if the nightly rsync ever moves to a systemd timer the job runs with an unset auid, so the filter needs rethinking rather than just a new value
-- log shipping off the target (syslog to the Kali box) so detection survives `auditctl -D` tampering
+- log shipping off the target (syslog to the Kali box) — the audit tampering rule now flags `auditctl -D`, but only while the local log itself survives
+- audit tampering rule is untested and partial — no captured sample yet, and it does not cover stopping or killing auditd, deleting `/var/log/audit/`, or an added `never` rule that silences one watch
 - `lnx_shell_rc_append` (process_creation) has no sample event — an interactive `echo ... >> ~/.bashrc` is a shell builtin that creates no process, so the rule needs a captured execve where the append arrives as a command line (`bash -c` or `ssh host '...'`). Until then only the file-watch rule is proven for this technique
 
 ## References

@@ -1,9 +1,24 @@
 #!/usr/bin/env python3
-"""Replay the audit events in tests/sample-events/ against the Sigma rules.
+"""Replay audit events against the Sigma rules.
 
 `sigma check` only proves a rule is well-formed. This proves a rule matches the
-event its own trigger produced: every sample file names its rule in a header
-comment (`# ... rule: <file>.yml`) and that rule must match the sample.
+event its own trigger produced, and stays quiet on the events its filters are
+meant to drop.
+
+Every event file names its rule in a header comment (`# ... rule: <file>.yml`).
+An optional `# expect: no-match` header turns the file into a must-not-fire
+case: the check fails if the rule fires on it. Without it the rule must match.
+
+Two directories are replayed:
+
+* tests/sample-events/    events captured in the lab. Only these count as "the
+                          rule has a sample" for the status check below.
+* tests/synthetic-events/ hand-edited variants of captured events, used to pin
+                          filter logic (e.g. "the nightly backup stays quiet,
+                          rsync from a sudo session still fires"). Each says
+                          in its header what was changed. They test what the
+                          rule author believes an event looks like, not what
+                          the lab actually produces.
 
 How a sample becomes something a rule can match
 -----------------------------------------------
@@ -23,8 +38,9 @@ described in docs/lab-setup.md. This script rebuilds that view:
 This is a model of the pipeline, not the pipeline: it checks rule logic against
 raw auditd field names, the same assumption the rules themselves make.
 
-Exit status is 1 if any rule misses a sample, a sample names no known rule, or
-a rule that is not `experimental` has no sample at all.
+Exit status is 1 if any rule misses an event it should match, fires on a
+must-not-fire event, an event file names no known rule, or a rule that is not
+`experimental` has no captured sample that it matches.
 """
 from __future__ import annotations
 
@@ -53,12 +69,14 @@ from sigma.types import (
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "rules"
 SAMPLES_DIR = REPO / "tests" / "sample-events"
+SYNTHETIC_DIR = REPO / "tests" / "synthetic-events"
 
 # auditd hex-encodes these when the value holds spaces or control characters
 HEX_ENCODED_FIELDS = {"proctitle", "name", "exe", "comm", "cwd"}
 RECORD_RE = re.compile(r"^type=(\S+)\s+msg=audit\(([^)]+)\):\s*(.*)$")
 PAIR_RE = re.compile(r'([\w-]+)=("(?:[^"\\]|\\.)*"|\S*)')
 RULE_HEADER_RE = re.compile(r"\brule:\s*(\S+\.yml)")
+EXPECT_HEADER_RE = re.compile(r"^#\s*expect:\s*(\S+)")
 
 
 class Unsupported(Exception):
@@ -78,15 +96,22 @@ def decode_value(field: str, raw: str) -> str:
     return raw
 
 
-def parse_sample(path: Path) -> tuple[str | None, list[list[dict[str, str]]]]:
-    """Return the rule a sample names and its events (lists of records)."""
+def parse_sample(path: Path) -> tuple[str | None, bool, list[list[dict[str, str]]]]:
+    """Return the rule a file names, whether it must match, and its events."""
     rule_name = None
+    must_match = True
     events: dict[str, list[dict[str, str]]] = {}
     for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = line.strip()
         if not line:
             continue
         if line.startswith("#"):
+            expect = EXPECT_HEADER_RE.match(line)
+            if expect:
+                if expect.group(1) not in ("match", "no-match"):
+                    raise ValueError(f"{path.name}:{lineno}: expect must be 'match' or 'no-match'")
+                must_match = expect.group(1) == "match"
+                continue
             found = RULE_HEADER_RE.search(line)
             if found and rule_name is None:
                 rule_name = found.group(1)
@@ -98,7 +123,7 @@ def parse_sample(path: Path) -> tuple[str | None, list[list[dict[str, str]]]]:
         fields = {k: decode_value(k, v) for k, v in PAIR_RE.findall(body)}
         fields["type"] = rec_type
         events.setdefault(event_id, []).append(fields)
-    return rule_name, list(events.values())
+    return rule_name, must_match, list(events.values())
 
 
 def merge(records: list[dict[str, str]]) -> dict[str, list[str]]:
@@ -225,12 +250,16 @@ def explain(node, doc: dict[str, list[str]], depth: int = 0) -> list[str]:
 
 
 def rule_matches(rule: SigmaRule, docs: list[dict[str, list[str]]]) -> tuple[bool, list[str]]:
+    """Whether the rule fires on any document, plus a trace explaining why.
+
+    The trace is for the document that fired, or the closest one if none did.
+    """
     conditions = [c.parsed for c in rule.detection.parsed_condition]
     for doc in docs:
         if any(evaluate(cond, doc) for cond in conditions):
-            return True, []
+            return True, [line for cond in conditions for line in explain(cond, doc)]
     if not docs:
-        return False, ["the sample holds no event this rule's logsource can use"]
+        return False, []
 
     def closeness(doc):
         return sum(evaluate(leaf, doc) for cond in conditions for leaf in leaves(cond))
@@ -246,37 +275,51 @@ def main() -> int:
         path.name: SigmaRule.from_yaml(path.read_text(encoding="utf-8"))
         for path in sorted(RULES_DIR.rglob("*.yml"))
     }
-    sampled: set[str] = set()
+    sampled: set[str] = set()  # rules proven by a captured must-match sample
     failures = 0
+    cases = 0
 
-    for sample in sorted(SAMPLES_DIR.glob("*.log")):
+    event_files = [(p, False) for p in sorted(SAMPLES_DIR.glob("*.log"))]
+    event_files += [(p, True) for p in sorted(SYNTHETIC_DIR.glob("*.log"))]
+
+    for sample, synthetic in event_files:
+        where = f"{sample.parent.name}/{sample.name}"
         try:
-            rule_name, events = parse_sample(sample)
+            rule_name, must_match, events = parse_sample(sample)
         except ValueError as err:
             print(f"FAIL  {err}")
             failures += 1
             continue
         if rule_name is None:
-            print(f"FAIL  {sample.name}: no 'rule: <file>.yml' header comment")
+            print(f"FAIL  {where}: no 'rule: <file>.yml' header comment")
             failures += 1
             continue
         if rule_name not in rules:
-            print(f"FAIL  {sample.name}: names {rule_name}, which is not under rules/")
+            print(f"FAIL  {where}: names {rule_name}, which is not under rules/")
             failures += 1
             continue
-        sampled.add(rule_name)
         rule = rules[rule_name]
         try:
-            matched, trace = rule_matches(rule, documents_for(rule, events))
+            docs = documents_for(rule, events)
+            matched, trace = rule_matches(rule, docs)
         except Unsupported as err:
-            print(f"FAIL  {rule_name} <- {sample.name}: cannot replay: {err}")
+            print(f"FAIL  {rule_name} <- {where}: cannot replay: {err}")
             failures += 1
             continue
-        if matched:
-            print(f"ok    {rule_name} <- {sample.name}")
+        cases += 1
+        if not docs:
+            # also stops a must-not-fire case passing because the event is unusable
+            failures += 1
+            print(f"FAIL  {rule_name} <- {where}: holds no event this rule's logsource can use")
+        elif matched == must_match:
+            if must_match and not synthetic:
+                sampled.add(rule_name)
+            print(f"{'ok   ' if must_match else 'quiet'} {rule_name} <- {where}")
         else:
             failures += 1
-            print(f"MISS  {rule_name} <- {sample.name}")
+            label = "MISS " if must_match else "FIRED"
+            note = "" if must_match else "   (expect: no-match)"
+            print(f"{label} {rule_name} <- {where}{note}")
             for line in trace:
                 print(f"        {line}")
 
@@ -284,16 +327,16 @@ def main() -> int:
         raw_status = rules[rule_name].status
         status = str(getattr(raw_status, "name", raw_status)).lower()
         if status == "experimental":
-            print(f"warn  {rule_name}: no sample event yet (allowed while experimental)")
+            print(f"warn  {rule_name}: no captured sample yet (allowed while experimental)")
         else:
             failures += 1
-            print(f"FAIL  {rule_name}: status '{status}' but no sample event in {SAMPLES_DIR.name}/")
+            print(f"FAIL  {rule_name}: status '{status}' but no captured sample it matches in {SAMPLES_DIR.name}/")
 
     print()
     if failures:
-        print(f"{failures} problem(s): a rule that misses its own sample does not ship.")
+        print(f"{failures} problem(s) across {cases} replayed case(s).")
         return 1
-    print(f"All {len(sampled)} sampled rules match their sample events.")
+    print(f"All {cases} cases pass: {len(sampled)} rules match a captured sample.")
     return 0
 
 
