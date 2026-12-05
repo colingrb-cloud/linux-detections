@@ -19,3 +19,6 @@ jobs:
 
       - name: Replay sample events against the rules that should match them
         run: python tests/replay_samples.py
+
+      - name: Check the README coverage table matches the rules
+        run: python tools/gen_coverage.py --check
