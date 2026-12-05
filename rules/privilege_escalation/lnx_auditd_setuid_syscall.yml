@@ -1,15 +1,16 @@
-title: UID/GID Transition Syscalls by Unprivileged Process
+title: UID/GID Transition Syscall Outside Known Admin Tools
 id: 91f2b6d4-7c4e-4a93-8d2b-4e6f1a08c955
 status: experimental
 description: |
-    Detects setuid/setgid/setreuid/setregid syscalls. Exploits that gain root
+    Detects setuid/setgid/setreuid/setregid/setresuid/setresgid syscalls made
+    by anything other than the known admin tools. Exploits that gain root
     almost always call setuid(0) before exec'ing a shell — the syscall itself
     is the tell, independent of which vulnerability got them there.
 references:
     - https://attack.mitre.org/techniques/T1548/001/
 author: Edward Bicknell
 date: 2026-11-25
-modified: 2026-12-02
+modified: 2026-12-05
 tags:
     - attack.privilege-escalation
     - attack.t1548.001
@@ -30,4 +31,5 @@ detection:
 falsepositives:
     - privilege-dropping daemons (nginx, apache) calling setuid to step DOWN to a service user — the filter handles the common ones, tune per host
     - snapd and flatpak helpers
+    - systemd starting services that run as a non-root User=, and cron running non-root jobs — both use setresuid/setresgid, which the watch has covered since 2026-12-05; expect to add exe filters once the lab shows the volume
 level: medium

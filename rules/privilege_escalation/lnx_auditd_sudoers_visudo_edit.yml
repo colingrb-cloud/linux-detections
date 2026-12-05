@@ -1,0 +1,33 @@
+title: Sudoers File Edited via visudo
+id: 685b4d3b-2f72-44dc-918a-de7ddf5081b7
+status: experimental
+description: |
+    Detects sudoers changes made through visudo. This is the admin-edit half of
+    the sudoers watch: lnx_auditd_sudoers_modification excludes visudo so that
+    a direct write stays critical, and this rule keeps the visudo edits visible
+    at low severity for review against change windows. It is not proof of a
+    benign edit — visudo can be driven non-interactively (EDITOR='tee -a'
+    visudo), so an attacker who knows the split can land here.
+references:
+    - https://attack.mitre.org/techniques/T1548/003/
+author: Edward Bicknell
+date: 2026-12-05
+tags:
+    - attack.privilege-escalation
+    - attack.t1548.003
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: PATH
+        # CREATE = visudo renaming its temp file into place, NORMAL = existing file opened for write
+        nametype:
+            - NORMAL
+            - CREATE
+        key: privesc_sudoers_mod
+        exe: /usr/sbin/visudo
+    condition: selection
+falsepositives:
+    - every legitimate visudo session — that is the point of this rule, review rather than page
+level: low

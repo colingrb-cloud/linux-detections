@@ -46,7 +46,15 @@ Note on the `arch=b32` rules: each syscall rule in `lab.rules` has a 32-bit twin
 ```bash
 echo 'lab ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/lab_backdoor
 ```
-Expected: `key="privesc_sudoers_mod"`. `visudo` edits fire the same watch — known FP, correlating with change windows is on the roadmap.
+Expected: `key="privesc_sudoers_mod"` with `exe="/usr/bin/tee"`. `visudo` edits fire the same watch but are excluded here by exe and picked up by the rule below.
+
+### lnx_auditd_sudoers_visudo_edit — T1548.003
+```bash
+sudo visudo -f /etc/sudoers.d/lab_test          # interactive admin edit
+sudo EDITOR='tee -a' visudo -f /etc/sudoers.d/lab_test <<< 'lab ALL=(ALL) NOPASSWD: ALL'   # the same path, driven by an attacker
+sudo rm /etc/sudoers.d/lab_test
+```
+Expected: `key="privesc_sudoers_mod"` with `exe="/usr/sbin/visudo"` — low severity, and the critical rule above stays quiet. The second command is the known weakness of the split: it is a backdoor that lands at low severity. Not yet run in the lab — no sample event captured; CI covers the logic with synthetic events only.
 
 ### lnx_auditd_setuid_syscall — T1548.001
 ```bash

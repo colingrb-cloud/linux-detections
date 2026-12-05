@@ -1,0 +1,5 @@
+# Tooling for the CI checks. Pinned because tests/replay_samples.py walks
+# pySigma's parsed condition tree, which is not a stable public interface.
+# These are the versions the checks last passed with on GitHub Actions.
+sigma-cli==4.1.2
+pysigma==2.4.0

@@ -6,7 +6,7 @@
 Linux detection engineering and vulnerability telemetry research. I study how known Linux privilege escalation, credential access and persistence techniques — including publicly disclosed CVEs — manifest in `auditd` and syscall telemetry, then write high-fidelity Sigma and auditd rules to detect them. All work happens in an isolated home lab.
 
 <!-- BEGIN GENERATED: summary -->
-**14 rules** across 4 tactics · **10** backed by a lab event that CI replays · **16** replay cases on every push
+**15 rules** across 4 tactics · **10** backed by a lab event that CI replays · **20** replay cases on every push
 <!-- END GENERATED: summary -->
 
 **Jump to:** [How it works](#how-a-detection-gets-built-and-proven) · [Coverage](#coverage) · [Run the checks](#run-the-checks) · [Layout](#repository-layout) · [Known gaps](#known-gaps-and-roadmap)
@@ -45,13 +45,14 @@ Generated from the rule files by `tools/gen_coverage.py` — CI fails if this ta
 | [Systemd Timer Unit Created or Modified](rules/persistence/lnx_auditd_systemd_timer_write.yml) | [T1053.006](https://attack.mitre.org/techniques/T1053/006/) | auditd: `persist_systemd_unit` | experimental | logic only (2 synthetic cases) |
 | [Systemd Unit File Created or Modified](rules/persistence/lnx_auditd_systemd_unit_write.yml) | [T1543.002](https://attack.mitre.org/techniques/T1543/002/) | auditd: `persist_systemd_unit` | test | captured event |
 
-### Privilege escalation (3)
+### Privilege escalation (4)
 
 | Detection | ATT&CK | Data source | Status | Proof |
 |---|---|---|---|---|
 | [File Capabilities Granted via setcap](rules/privilege_escalation/lnx_setcap_abuse.yml) | [T1548.001](https://attack.mitre.org/techniques/T1548/001/) | process creation (`proc_exec`) | test | captured event |
-| [Sudoers File Modified](rules/privilege_escalation/lnx_auditd_sudoers_modification.yml) | [T1548.003](https://attack.mitre.org/techniques/T1548/003/) | auditd: `privesc_sudoers_mod` | test | captured event |
-| [UID/GID Transition Syscalls by Unprivileged Process](rules/privilege_escalation/lnx_auditd_setuid_syscall.yml) | [T1548.001](https://attack.mitre.org/techniques/T1548/001/) | auditd: `privesc_setuid_syscall` | experimental | captured event, +1 filter case |
+| [Sudoers File Edited via visudo](rules/privilege_escalation/lnx_auditd_sudoers_visudo_edit.yml) | [T1548.003](https://attack.mitre.org/techniques/T1548/003/) | auditd: `privesc_sudoers_mod` | experimental | logic only (2 synthetic cases) |
+| [Sudoers File Modified Directly](rules/privilege_escalation/lnx_auditd_sudoers_modification.yml) | [T1548.003](https://attack.mitre.org/techniques/T1548/003/) | auditd: `privesc_sudoers_mod` | test | captured event, +2 filter cases |
+| [UID/GID Transition Syscall Outside Known Admin Tools](rules/privilege_escalation/lnx_auditd_setuid_syscall.yml) | [T1548.001](https://attack.mitre.org/techniques/T1548/001/) | auditd: `privesc_setuid_syscall` | experimental | captured event, +1 filter case |
 
 ### Defense impairment (1)
 
@@ -74,7 +75,7 @@ Generated from the rule files by `tools/gen_coverage.py` — CI fails if this ta
 ## Run the checks
 
 ```bash
-pip install sigma-cli
+pip install -r requirements.txt
 
 sigma check --fail-on-error --fail-on-issues rules/   # syntax, schema, ATT&CK taxonomy
 python tests/replay_samples.py                         # every rule against its events
@@ -136,6 +137,8 @@ The replay rebuilds the coalesced view of an audit event from the raw records (s
 - Audit tampering rule — needs a captured sample event.
 - `lnx_shell_rc_append` (process_creation) — needs a captured execve where the append arrives as a command line (`bash -c` or `ssh host '...'`). An interactive `echo ... >> ~/.bashrc` is a shell builtin that creates no process, so until then only the file-watch rule is proven for this technique.
 - 32-bit (`arch=b32`) syscall rules — not exercised yet; needs a 32-bit test binary built off-box.
+- visudo edit rule — needs a captured sample event.
+- The setuid watch now includes `setresuid`/`setresgid` — expect new noise from systemd and cron, and tune the rule's exe filter from what the lab shows.
 
 **Not covered yet**
 
@@ -145,7 +148,7 @@ The replay rebuilds the coalesced view of an audit event from the raw records (s
 
 **Open design questions**
 
-- visudo vs. direct sudoers writes — currently the same signal; want parent-exe context to split admin edits from tampering.
+- visudo vs. direct sudoers writes — now split by the writing process's exe (direct writes stay critical, visudo edits are low). An attacker can still drive visudo non-interactively (`EDITOR='tee -a' visudo`) and land in the low-severity rule; telling that apart from an admin edit needs more context than the exe.
 - The shadow-read backup filter is cron-specific (`auid=0`, no tty) — if the nightly rsync ever moves to a systemd timer the job runs with an unset auid, so the filter needs rethinking rather than just a new value.
 
 ## Research notes

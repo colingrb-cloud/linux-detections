@@ -11,8 +11,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install sigma-cli
-        run: pip install sigma-cli
+      - name: Install pinned sigma-cli and pySigma
+        run: pip install -r requirements.txt
 
       - name: Validate rule syntax, schema and ATT&CK taxonomy
         run: sigma check --fail-on-error --fail-on-issues rules/
